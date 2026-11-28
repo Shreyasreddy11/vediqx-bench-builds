@@ -1,0 +1,77 @@
+name: build
+# One app, up to 60 full shas, each built as published upstream. Inputs carry only the app and the shas.
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "An app name from apps.json"
+        required: true
+        type: string
+      shas:
+        description: "Full 40-character commit shas, separated by spaces (at most 60)"
+        required: true
+        type: string
+      batch:
+        description: "A batch label: letters, digits and dashes only"
+        required: true
+        type: string
+permissions: {}
+run-name: "build ${{ inputs.app }} ${{ inputs.batch }}"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      repo: ${{ steps.plan.outputs.repo }}
+      shas: ${{ steps.plan.outputs.shas }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          APP: ${{ inputs.app }}
+          SHAS: ${{ inputs.shas }}
+          BATCH: ${{ inputs.batch }}
+        run: python3 -I scripts/plan.py
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions: {}
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        sha: ${{ fromJSON(needs.plan.outputs.shas) }}
+    name: ${{ inputs.app }} ${{ matrix.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: bench
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.plan.outputs.repo }}
+          ref: ${{ matrix.sha }}
+          path: app
+          persist-credentials: false
+          fetch-depth: 1
+      - name: node version
+        id: node
+        working-directory: app
+        run: |
+          v=22
+          if [ -f .nvmrc ]; then v=$(tr -d 'v \n' < .nvmrc); elif [ -f .node-version ]; then v=$(tr -d 'v \n' < .node-version); fi
+          case "$v" in ''|*[!0-9.]*) v=22;; esac
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+      - name: build
+        env:
+          APP: ${{ inputs.app }}
+          SHA: ${{ matrix.sha }}
+        run: bash bench/scripts/build.sh app
