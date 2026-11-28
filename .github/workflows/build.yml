@@ -65,7 +65,7 @@ jobs:
       - if: needs.plan.outputs.kind == 'sql'
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
-          version: 3.4.0
+          version: 1.226.5  # the apps' own era: 2.x and later refuse their older config keys
       - if: needs.plan.outputs.kind == 'sql'
         name: build (migrations)
         working-directory: app
