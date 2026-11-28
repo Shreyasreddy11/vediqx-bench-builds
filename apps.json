@@ -4,8 +4,8 @@
   "papermark":     { "repo": "mfts/papermark" },
   "hoppscotch":    { "repo": "hoppscotch/hoppscotch" },
   "formbricks":    { "repo": "formbricks/formbricks" },
-  "basejump":      { "repo": "usebasejump/basejump" },
+  "basejump":      { "repo": "usebasejump/basejump", "kind": "sql" },
   "lms-front":     { "repo": "guillermoscript/lms-front" },
   "next-supabase-stripe-starter": { "repo": "KolbySisk/next-supabase-stripe-starter" },
-  "friendlyeats":  { "repo": "firebase/friendlyeats-web" }
+  "friendlyeats":  { "repo": "firebase/friendlyeats-web", "dir": "nextjs-end" }
 }

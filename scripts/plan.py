@@ -11,5 +11,7 @@ bad = [s for s in shas if not re.fullmatch(r"[0-9a-f]{40}", s)]
 if bad: sys.exit(f"not a full lowercase sha: {bad[0][:60]!r}")
 with open(os.environ["GITHUB_OUTPUT"], "a") as out:
     out.write(f"repo={apps[app]['repo']}\n")
+    out.write(f"kind={apps[app].get('kind', 'node')}\n")
+    out.write(f"dir={apps[app].get('dir', '.')}\n")
     out.write(f"shas={json.dumps(shas)}\n")
 print(f"{app}: {len(shas)} shas")
