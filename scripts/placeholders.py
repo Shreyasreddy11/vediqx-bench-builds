@@ -16,9 +16,11 @@ for f in sorted(root.glob("**/.env*example*")):
         seen[m.group(1)] = v
 def placeholder(name):
     n = name.upper()
-    if n.endswith(("_HOST", "_DOMAIN", "HOSTNAME")): return "placeholder.example.invalid"
-    if "DATABASE" in n or "POSTGRES" in n or n.endswith("DB_URL"): return "postgresql://placeholder:placeholder@127.0.0.1:5432/placeholder"
-    if n.endswith(("_URL", "_URI", "_ENDPOINT")): return "http://127.0.0.1:3000"
+    # v2: a host, base or origin is URL-shaped (apps validate these as URLs at build); a bare domain stays a name.
+    if n.endswith(("_DOMAIN", "HOSTNAME")): return "placeholder.example.invalid"
+    if "DATABASE" in n or "POSTGRES" in n or n.endswith("DB_URL"): return "postgresql://postgres:postgres@127.0.0.1:5432/app"
+    if n.endswith(("_URL", "_URI", "_ENDPOINT", "_HOST", "_BASE", "_ORIGIN")): return "http://127.0.0.1:3000"
+    if n.endswith(("_CREDENTIALS", "_JSON")): return "{}"
     if n.endswith(("_PORT",)): return "3000"
     return "placeholder"
 for k, v in seen.items():

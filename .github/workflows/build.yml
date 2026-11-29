@@ -49,6 +49,16 @@ jobs:
       matrix:
         sha: ${{ fromJSON(needs.plan.outputs.shas) }}
     name: ${{ inputs.app }} ${{ matrix.sha }}
+    # AN EMPTY DATABASE, as "builds and seeds" needs (v2): migrations apply to it before the build, and a build that
+    # reads its database at build time reads this one. No data, no secret: the password is the image's documented default.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16  # Postgres 16 with the vector extension some apps' migrations create
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: app
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,11 +88,9 @@ jobs:
         name: node version
         id: node
         working-directory: app/${{ needs.plan.outputs.dir }}
-        run: |
-          v=22
-          if [ -f .nvmrc ]; then v=$(tr -d 'v \n' < .nvmrc); elif [ -f .node-version ]; then v=$(tr -d 'v \n' < .node-version); fi
-          case "$v" in ''|*[!0-9.]*) v=22;; esac
-          echo "version=$v" >> "$GITHUB_OUTPUT"
+        # THE COMMIT'S OWN NODE (v2): its pin (.nvmrc, .node-version, package.json engines.node), else the LTS that was
+        # current on the commit's own date, as a developer then would have run. A ">=" range takes the higher of the two.
+        run: python3 -I "$GITHUB_WORKSPACE/bench/scripts/node_version.py" . "$(git log -1 --format=%cs)" >> "$GITHUB_OUTPUT"
       - if: needs.plan.outputs.kind == 'node'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
