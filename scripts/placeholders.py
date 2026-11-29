@@ -27,8 +27,11 @@ SHAPED = ("_DOMAIN", "HOSTNAME", "_URL", "_URI", "_ENDPOINT", "_HOST", "_BASE", 
 def value(k, v):
     """v3: the example's own value; an empty one stays empty (as a developer who copied the example has it), unless its
     name needs a shape to be read at all (a URL, a port, JSON) or names a secret, which gets a placeholder."""
-    if v: return v
     n = k.upper()
+    # v2.1: A DATABASE-NAMED VARIABLE ALWAYS NAMES THE HARNESS'S ONE DATABASE. An example's own value there (documenso's
+    # :54320) can only point at a database that doesn't exist here, so it would fail the commit for the harness's fault.
+    if "DATABASE" in n or "POSTGRES" in n or n.endswith("DB_URL"): return placeholder(k)
+    if v: return v
     if n.endswith(SHAPED) or "DATABASE" in n or "POSTGRES" in n: return placeholder(k)
     # A SECRET'S SHAPE, NOT A SECRET: 64 hex characters, what `openssl rand -hex 32` gives a developer, so a length
     # check passes (formbricks' ENCRYPTION_KEY is exactly 64). It's this fixed, public string for every commit.

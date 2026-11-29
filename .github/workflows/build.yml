@@ -86,6 +86,9 @@ jobs:
           APP: ${{ inputs.app }}
           SHA: ${{ matrix.sha }}
         run: |
+          # v2.1: NO SUPABASE PROJECT AT THIS COMMIT (basejump's headless releases ship a dbdev package, not a project)
+          # is the harness's to say, never a migration failure; analyze.py excludes it like "no app at this commit".
+          if [ ! -f supabase/config.toml ]; then echo "RESULT $APP $SHA no_supabase_project"; exit 0; fi
           if supabase db start; then echo "RESULT $APP $SHA pass"; else echo "RESULT $APP $SHA fail:migrations"; exit 1; fi
       - if: needs.plan.outputs.kind == 'node'
         name: node version
