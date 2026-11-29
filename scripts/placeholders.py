@@ -30,15 +30,18 @@ def value(k, v):
     if v: return v
     n = k.upper()
     if n.endswith(SHAPED) or "DATABASE" in n or "POSTGRES" in n: return placeholder(k)
-    if any(w in n for w in ("SECRET", "KEY", "TOKEN", "PASSWORD", "SALT")): return "placeholder-not-a-secret"
+    # A SECRET'S SHAPE, NOT A SECRET: 64 hex characters, what `openssl rand -hex 32` gives a developer, so a length
+    # check passes (formbricks' ENCRYPTION_KEY is exactly 64). It's this fixed, public string for every commit.
+    if any(w in n for w in ("SECRET", "KEY", "TOKEN", "PASSWORD", "SALT")): return "0123456789abcdef" * 4
     return ""
 SKIP = {"PATH", "HOME", "NODE_OPTIONS", "CI"}
 out = {k: os.environ[k] if k in os.environ else value(k, v) for k, v in seen.items() if k not in SKIP}
 for k, v in out.items():
     if k not in os.environ: sys.stdout.write(f"{k}={v}\0")
-# v3: A .ENV BESIDE EACH EXAMPLE, as a developer copies it: some builds read the file itself, not only the variables.
+# v3: ONE .ENV AT THE APP'S ROOT, as the apps' own setup says (`cp .env.example .env`): some builds read the file
+# itself, and their committed symlinks (formbricks apps/web/.env, cal.com packages/prisma/.env) point at this one.
 # Written only where none is committed; values on one line, double-quoted, so nothing in them is read as a second line.
 q = lambda v: '"' + v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ").replace("\r", " ") + '"'
-for d in sorted({f.parent for f in root.glob("**/.env*example*") if "node_modules" not in f.parts}):
-    if not (d / ".env").exists():
-        (d / ".env").write_text("".join(f"{k}={q(v)}\n" for k, v in out.items()))
+env = root / ".env"
+if not env.exists() and not env.is_symlink():
+    env.write_text("".join(f"{k}={q(v)}\n" for k, v in out.items()))

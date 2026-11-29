@@ -28,6 +28,7 @@ jobs:
       shas: ${{ steps.plan.outputs.shas }}
       kind: ${{ steps.plan.outputs.kind }}
       dir: ${{ steps.plan.outputs.dir }}
+      fallback_build: ${{ steps.plan.outputs.fallback_build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -109,4 +110,5 @@ jobs:
         env:
           APP: ${{ inputs.app }}
           SHA: ${{ matrix.sha }}
+          FALLBACK_BUILD: ${{ needs.plan.outputs.fallback_build }}
         run: bash bench/scripts/build.sh "app/${{ needs.plan.outputs.dir }}"

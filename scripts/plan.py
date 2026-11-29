@@ -13,5 +13,8 @@ with open(os.environ["GITHUB_OUTPUT"], "a") as out:
     out.write(f"repo={apps[app]['repo']}\n")
     out.write(f"kind={apps[app].get('kind', 'node')}\n")
     out.write(f"dir={apps[app].get('dir', '.')}\n")
+    fb = apps[app].get("fallback_build", "")
+    if not re.fullmatch(r"[a-z:-]{0,30}", fb): sys.exit("fallback_build is a script name: lowercase letters, colons and dashes")
+    out.write(f"fallback_build={fb}\n")
     out.write(f"shas={json.dumps(shas)}\n")
 print(f"{app}: {len(shas)} shas")

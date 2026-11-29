@@ -2,7 +2,7 @@
   "cal.com":       { "repo": "calcom/cal.com" },
   "documenso":     { "repo": "documenso/documenso" },
   "papermark":     { "repo": "mfts/papermark" },
-  "hoppscotch":    { "repo": "hoppscotch/hoppscotch" },
+  "hoppscotch":    { "repo": "hoppscotch/hoppscotch", "fallback_build": "generate" },
   "formbricks":    { "repo": "formbricks/formbricks" },
   "basejump":      { "repo": "usebasejump/basejump", "kind": "sql" },
   "lms-front":     { "repo": "guillermoscript/lms-front" },

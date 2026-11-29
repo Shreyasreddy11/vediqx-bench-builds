@@ -28,7 +28,12 @@ else fail no_package_json; fi
 if $strict; then echo "INSTALL strict"
 elif [ -n "$loose" ] && { rm -rf node_modules; $loose; }; then echo "INSTALL fallback"
 else fail install; fi
-node -e 'process.exit(require("./package.json").scripts?.build ? 0 : 1)' || fail no_build_script
+# THE BUILD SCRIPT (v3): "build" where the commit has one; else the app's own whole-repo build that apps.json names for
+# every commit of that app alike (hoppscotch's root builds with "generate"); else there is none, the commit's own.
+script=build
+node -e 'process.exit(require("./package.json").scripts?.build ? 0 : 1)' || script="${FALLBACK_BUILD:-}"
+[ -n "$script" ] && S="$script" node -e 'process.exit(require("./package.json").scripts?.[process.env.S] ? 0 : 1)' || fail no_build_script
+echo "BUILD SCRIPT $script"
 # THE SEED (v2): every committed Prisma schema with migrations applies them to the empty database, before the build.
 # A schema whose migrations don't apply is the commit's own failure.
 while IFS= read -r -d '' schema; do
@@ -38,5 +43,5 @@ while IFS= read -r -d '' schema; do
   npx --no-install prisma migrate deploy --schema "$schema" || fail migrate
   echo "MIGRATED $schema"
 done < <(find . -name schema.prisma -not -path "*/node_modules/*" -print0)
-$run build || fail build
+$run "$script" || fail build
 echo "RESULT $APP $SHA pass"
