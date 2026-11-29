@@ -16,6 +16,7 @@ echo "placeholders from the app's own .env example: $n names"
 # matching keyid"), a tooling bug that is no commit's own.
 npm install -g corepack@latest >/dev/null 2>&1 || true
 corepack enable >/dev/null 2>&1 || true
+export npm_config_python="$(command -v python3)"   # v3: the job's Python 3.10, for node-gyp
 # THE INSTALL, the same rule for every commit (decided 28 Nov, before any result was read): the lockfile-exact
 # install first; if the committed lockfile has drifted from package.json, the plain install a developer would run,
 # once. No --legacy-peer-deps or --force: a dependency conflict is the commit's own. Which one ran is printed.

@@ -23,6 +23,22 @@ def placeholder(name):
     if n.endswith(("_CREDENTIALS", "_JSON")): return "{}"
     if n.endswith(("_PORT",)): return "3000"
     return "placeholder"
-for k, v in seen.items():
-    if k in os.environ or k in {"PATH", "HOME", "NODE_OPTIONS", "CI"}: continue
-    sys.stdout.write(f"{k}={v or placeholder(k)}\0")
+SHAPED = ("_DOMAIN", "HOSTNAME", "_URL", "_URI", "_ENDPOINT", "_HOST", "_BASE", "_ORIGIN", "_PORT", "_CREDENTIALS", "_JSON")
+def value(k, v):
+    """v3: the example's own value; an empty one stays empty (as a developer who copied the example has it), unless its
+    name needs a shape to be read at all (a URL, a port, JSON) or names a secret, which gets a placeholder."""
+    if v: return v
+    n = k.upper()
+    if n.endswith(SHAPED) or "DATABASE" in n or "POSTGRES" in n: return placeholder(k)
+    if any(w in n for w in ("SECRET", "KEY", "TOKEN", "PASSWORD", "SALT")): return "placeholder-not-a-secret"
+    return ""
+SKIP = {"PATH", "HOME", "NODE_OPTIONS", "CI"}
+out = {k: os.environ[k] if k in os.environ else value(k, v) for k, v in seen.items() if k not in SKIP}
+for k, v in out.items():
+    if k not in os.environ: sys.stdout.write(f"{k}={v}\0")
+# v3: A .ENV BESIDE EACH EXAMPLE, as a developer copies it: some builds read the file itself, not only the variables.
+# Written only where none is committed; values on one line, double-quoted, so nothing in them is read as a second line.
+q = lambda v: '"' + v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ").replace("\r", " ") + '"'
+for d in sorted({f.parent for f in root.glob("**/.env*example*") if "node_modules" not in f.parts}):
+    if not (d / ".env").exists():
+        (d / ".env").write_text("".join(f"{k}={q(v)}\n" for k, v in out.items()))
