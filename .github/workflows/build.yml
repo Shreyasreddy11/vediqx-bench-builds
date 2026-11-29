@@ -41,7 +41,9 @@ jobs:
         run: python3 -I scripts/plan.py
   build:
     needs: plan
-    runs-on: ubuntu-latest
+    # v3c: Ubuntu 22.04 (OpenSSL 3.0): Prisma before 5.x-late doesn't know OpenSSL 3.5's engine target, and these
+    # apps' history mostly predates it. Modern commits build here too.
+    runs-on: ubuntu-22.04
     timeout-minutes: 40
     permissions: {}
     strategy:

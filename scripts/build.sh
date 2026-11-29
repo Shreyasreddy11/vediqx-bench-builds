@@ -38,9 +38,13 @@ echo "BUILD SCRIPT $script"
 # A schema whose migrations don't apply is the commit's own failure.
 while IFS= read -r -d '' schema; do
   [ -d "$(dirname "$schema")/migrations" ] || continue
-  # No Prisma CLI installed is the harness's to fix, so it gets its own stage, never "migrate".
-  npx --no-install prisma --version >/dev/null 2>&1 || fail no_prisma_cli
-  npx --no-install prisma migrate deploy --schema "$schema" || fail migrate
+  # v3c: FROM THE SCHEMA'S OWN PACKAGE, as its package scripts run it: there Prisma finds the CLI its package installed
+  # (pnpm doesn't hoist it to the root), and the root .env and the package's linked one are the same path.
+  pkg=$(dirname "$schema"); while [ "$pkg" != "." ] && [ ! -f "$pkg/package.json" ]; do pkg=$(dirname "$pkg"); done
+  rel=$(python3 -I -c 'import os,sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$schema" "$pkg")
+  # No Prisma CLI in that package is the harness's to fix, so it gets its own stage, never "migrate".
+  (cd "$pkg" && npx --no-install prisma --version >/dev/null 2>&1) || fail no_prisma_cli
+  (cd "$pkg" && npx --no-install prisma migrate deploy --schema "$rel") || fail migrate
   echo "MIGRATED $schema"
 done < <(find . -name schema.prisma -not -path "*/node_modules/*" -print0)
 $run "$script" || fail build
